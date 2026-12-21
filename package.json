@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:holes": "node scripts/test-holes.ts",
+    "generate": "node scripts/generate-holes.ts"
   },
   "devDependencies": {
     "typescript": "~7.0.2",

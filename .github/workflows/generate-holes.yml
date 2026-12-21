@@ -1,0 +1,34 @@
+# For later, once the project is on GitHub: every Sunday, schedule the next
+# 30 days of holes and commit them, so the live game never runs out.
+name: Generate holes
+
+on:
+  schedule:
+    - cron: '0 11 * * 0' # Sundays, 3 a.m. Pacific
+  workflow_dispatch: # also adds a "Run workflow" button on GitHub
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run generate -- 30
+      - name: Commit new holes
+        run: |
+          git add src/generated-holes.ts
+          if git diff --cached --quiet; then
+            echo "Schedule already full."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Schedule more holes"
+            git push
+          fi
