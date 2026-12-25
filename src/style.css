@@ -77,6 +77,10 @@ button.pill {
   cursor: pointer;
 }
 
+button.pill[hidden] {
+  display: none;
+}
+
 #stage {
   position: relative;
   flex: 1;
@@ -131,7 +135,8 @@ button.pill {
   transform: translate(-50%, -50%) scale(1);
 }
 
-#result {
+#result,
+.overlay {
   position: fixed;
   inset: 0;
   display: grid;
@@ -142,7 +147,8 @@ button.pill {
   padding: 20px;
 }
 
-#result[hidden] {
+#result[hidden],
+.overlay[hidden] {
   display: none;
 }
 
@@ -223,4 +229,78 @@ button.pill {
     transform: scale(0.85);
     opacity: 0;
   }
+}
+
+.past-card {
+  display: flex;
+  flex-direction: column;
+  max-height: min(80dvh, 640px);
+  text-align: left;
+}
+
+.past-card h2,
+.past-card > p {
+  text-align: center;
+}
+
+#past-list {
+  overflow-y: auto;
+  margin: 12px -6px 4px;
+  padding: 0 6px;
+  overscroll-behavior: contain;
+}
+
+.card .past-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: #f4f6f0;
+  color: #1b2a22;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-top: 6px;
+  font-weight: 400;
+  font-size: 15px;
+}
+
+.card .past-row.current {
+  outline: 2px solid #2f9e57;
+}
+
+.past-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.past-info strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.past-info small {
+  color: #6b7c72;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.past-status {
+  flex-shrink: 0;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.past-status.todo {
+  background: #2f9e57;
+  color: white;
+}
+
+.past-status.done {
+  background: #e6ebe2;
 }

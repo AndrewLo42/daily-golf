@@ -20,20 +20,33 @@ import { sfx, unlockAudio, buzz } from './sound.ts';
 import { generateHole } from './generator.ts';
 
 // ---------- Which hole ----------
-// Practice modes (nothing is saved):
-//   ?day=5     play any day's hole
-//   ?seed=123  preview a freshly generated hole (par is a rough guess)
+//   (no params)  today's hole, saved
+//   ?day=4       a past day's hole, saved, so it shows up in the Past holes list
+//   ?day=40      a future day: practice only, nothing saved (for testing)
+//   ?seed=123    preview a freshly generated hole (par is a rough guess)
 //   ?seed=123&level=0.9  ... at a difficulty from 0 (Monday-easy) to 1 (Sunday-hard)
 const params = new URLSearchParams(location.search);
+const today = todayNumber();
 const seed = params.has('seed') ? Math.floor(Number(params.get('seed'))) || 0 : null;
-const practiceDay = params.has('day') ? Math.max(1, Math.floor(Number(params.get('day'))) || 1) : null;
-const practice = seed !== null || practiceDay !== null;
-const day = practiceDay ?? todayNumber();
+const requested = params.has('day') ? Math.max(1, Math.floor(Number(params.get('day'))) || 1) : null;
+type Mode = 'today' | 'past' | 'practice';
+const mode: Mode =
+  seed !== null ? 'practice' : requested === null || requested === today ? 'today' : requested < today ? 'past' : 'practice';
+const practice = mode === 'practice';
+const day = requested ?? today;
 const level = seed !== null ? Math.min(1, Math.max(0, Number(params.get('level') ?? 0.5) || 0)) : null;
 const hole = seed !== null ? generateHole(seed, level ?? 0.5).hole : holeFor(day);
 const course = makeCourse(hole);
 
-const fresh = (): Saved => ({ day, strokes: 0, ball: { ...hole.tee }, marks: [], finished: false, sunk: false });
+const fresh = (): Saved => ({
+  day,
+  strokes: 0,
+  ball: { ...hole.tee },
+  marks: [],
+  finished: false,
+  sunk: false,
+  ...(mode === 'past' ? { late: true } : {}),
+});
 const state: Saved = (practice ? null : load(day)) ?? fresh();
 const persist = () => {
   if (!practice) save(state);
@@ -48,7 +61,8 @@ const toastEl = $('toast');
 const hintEl = $('hint');
 const resultEl = $('result');
 
-$('day').textContent = seed !== null ? `Seed ${seed}` : practiceDay ? `Practice · #${day}` : `#${day}`;
+$('day').textContent =
+  seed !== null ? `Seed ${seed}` : mode === 'past' ? `#${day} · Past hole` : practice ? `Practice · #${day}` : `#${day}`;
 $('hole-name').textContent = hole.name;
 const difficulty = level !== null ? levelLabel(level) : isGenerated(day) ? difficultyFor(day).label : null;
 $('par').textContent = (seed !== null ? `Par ~${hole.par}` : `Par ${hole.par}`) + (difficulty ? ` · ${difficulty}` : '');
@@ -182,7 +196,9 @@ function showResult() {
   $('r-row').textContent =
     state.marks.map((m) => (m === 'splash' ? '💦' : '🏌️')).join('') + (state.sunk ? '⛳' : '❌');
   $('r-next').hidden = !practice;
-  $('r-countdown').hidden = practice;
+  $('r-past').hidden = practice || today < 2;
+  $('r-today').hidden = mode !== 'past';
+  $('r-countdown').hidden = mode !== 'today';
   resultEl.hidden = false;
   tickCountdown();
 }
@@ -211,6 +227,59 @@ $('show-result').addEventListener('click', () => {
   $('show-result').hidden = true;
   resultEl.hidden = false;
 });
+$('r-past').addEventListener('click', openPastHoles);
+$('past-btn').addEventListener('click', openPastHoles);
+$('past-close').addEventListener('click', () => ($('past').hidden = true));
+$('r-today').addEventListener('click', () => (location.search = ''));
+$('past-btn').hidden = practice || today < 2;
+
+// ---------- Past holes ----------
+// Every hole stays in the schedule, so any earlier day can be played again.
+// Days you missed count as "played late"; days you already finished show your score.
+const PAST_DAYS = 30;
+
+function openPastHoles() {
+  const list = $('past-list');
+  list.replaceChildren();
+  let played = 0;
+  const first = Math.max(1, today - PAST_DAYS);
+  for (let d = today; d >= first; d--) {
+    const h = holeFor(d);
+    const saved = load(d);
+    if (saved?.finished) played++;
+    const row = document.createElement('button');
+    row.className = 'past-row' + (d === day ? ' current' : '');
+    const when = d === today ? 'Today' : difficultyFor(d).weekday.slice(0, 3);
+    const level = isGenerated(d) ? ` · ${difficultyFor(d).label}` : '';
+    let status = 'Play';
+    let statusClass = 'todo';
+    if (saved?.finished) {
+      status = `${scoreEmoji(saved.strokes, h.par, saved.sunk)} ${saved.sunk ? saved.strokes : 'X'}`;
+      statusClass = 'done';
+    } else if (saved && saved.strokes > 0) {
+      status = 'Resume';
+    }
+    const left = document.createElement('span');
+    left.className = 'past-info';
+    const title = document.createElement('strong');
+    title.textContent = `#${d} ${h.name}`;
+    const sub = document.createElement('small');
+    sub.textContent = `${when} · Par ${h.par}${level}${saved?.late && saved.finished ? ' · played late' : ''}`;
+    left.append(title, sub);
+    const right = document.createElement('span');
+    right.className = `past-status ${statusClass}`;
+    right.textContent = status;
+    row.append(left, right);
+    row.addEventListener('click', () => {
+      location.search = d === today ? '' : `?day=${d}`;
+    });
+    list.append(row);
+  }
+  $('past-summary').textContent = `You've finished ${played} of the last ${today - first + 1} holes`;
+  resultEl.hidden = true;
+  $('past').hidden = false;
+}
+
 $('r-next').addEventListener('click', () => {
   location.search = seed !== null ? `?seed=${seed + 1}` : `?day=${day + 1}`;
 });
@@ -226,7 +295,7 @@ function tickCountdown() {
 setInterval(() => {
   if (!resultEl.hidden) tickCountdown();
   // A new day started while the page was open: load the new hole.
-  if (!practice && todayNumber() !== day && phase !== 'rolling') location.reload();
+  if (mode === 'today' && todayNumber() !== day && phase !== 'rolling') location.reload();
 }, 1000);
 
 // ---------- Main loop ----------

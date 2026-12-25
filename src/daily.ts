@@ -64,6 +64,8 @@ export type Saved = {
   marks: Mark[];
   finished: boolean;
   sunk: boolean;
+  /** Started after its own day was over, from the Past holes list. */
+  late?: boolean;
 };
 
 const key = (day: number) => `daily-golf:${day}`;
@@ -118,7 +120,7 @@ export function shareText(s: Saved, par: number, holeName: string): string {
   const row = s.marks.map((m) => (m === 'splash' ? '💦' : '🏌️')).join('') + (s.sunk ? '⛳' : '❌');
   const score = s.sunk ? `${s.strokes}/${par}` : `X/${par}`;
   return [
-    `Daily Golf #${s.day} ⛳ ${holeName}`,
+    `Daily Golf #${s.day} ⛳ ${holeName}${s.late ? ' (played late)' : ''}`,
     `${scoreEmoji(s.strokes, par, s.sunk)} ${scoreName(s.strokes, par, s.sunk)} · ${score}`,
     row,
   ].join('\n');

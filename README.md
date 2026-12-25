@@ -14,7 +14,10 @@ One mini golf hole a day, the same hole for everyone.
 
 ## Playing other holes
 
-Add `?day=5` to the address to play any day's hole in practice mode (nothing is saved).
+The 📅 button (and "Play past holes" on the result card) lists the last 30 days. Past holes are
+saved like normal ones; scores on days you missed are marked "played late".
+
+Add `?day=5` to the address to open a specific day. Future days open in practice mode (nothing is saved).
 Add `?seed=123` to preview a brand-new generated hole (par shown is a rough guess).
 Add `&level=0.9` to that to preview at a difficulty from 0 (Monday-easy) to 1 (Sunday-hard).
 

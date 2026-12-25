@@ -18,6 +18,7 @@
       </div>
       <div class="hud-right">
         <div id="strokes" class="pill"></div>
+        <button id="past-btn" class="pill" aria-label="Past holes" hidden>📅</button>
         <button id="show-result" class="pill" hidden>Score</button>
       </div>
     </header>
@@ -36,8 +37,19 @@
         <p id="r-row" class="row"></p>
         <button id="r-share" class="primary">Share</button>
         <button id="r-next" class="secondary" hidden>Next practice hole ▸</button>
+        <button id="r-past" class="secondary" hidden>Play past holes</button>
+        <button id="r-today" class="secondary" hidden>Back to today's hole</button>
         <button id="r-view" class="secondary">View course</button>
         <p id="r-countdown" class="countdown"></p>
+      </div>
+    </div>
+
+    <div id="past" class="overlay" hidden>
+      <div class="card past-card">
+        <h2>Past holes</h2>
+        <p id="past-summary"></p>
+        <div id="past-list"></div>
+        <button id="past-close" class="secondary">Close</button>
       </div>
     </div>
 
